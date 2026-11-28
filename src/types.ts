@@ -77,6 +77,7 @@ export interface Product {
   bestFor?: LocalizedString;
   inStock?: boolean;
   featured?: boolean;
+  freeDelivery?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

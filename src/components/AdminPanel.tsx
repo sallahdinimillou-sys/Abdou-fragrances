@@ -290,6 +290,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   ]);
   const [photoPreview, setPhotoPreview] = useState<string>('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [freeDelivery, setFreeDelivery] = useState<boolean>(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -359,6 +360,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setSizesList([{ id: `size-${Date.now()}`, label: 'Flacon complet', price: 950, inStock: true }]);
     setPhotoPreview('');
     setPhotoFile(null);
+    setFreeDelivery(false);
     setFormErrors({});
     setModalError(null);
     setSubmitError(null);
@@ -371,7 +373,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEditingProductId(product.id);
     setNameFr(product.name?.fr || '');
     setNameAr(product.name?.ar || '');
-    const fallbackCat = product.category || (product.collection === 'arabian-oud-attars' ? 'arabic' : product.collection === 'niche-creations' ? 'niche' : 'french');
+    const rawCat = (product.category || '').trim().toLowerCase();
+    const fallbackCat = (rawCat && rawCat !== 'all')
+      ? rawCat
+      : (product.collection === 'arabian-oud-attars' ? 'arabic' : product.collection === 'niche-creations' ? 'niche' : 'french');
     setCategory(fallbackCat);
     setDescFr(product.description?.fr || '');
     setDescAr(product.description?.ar || '');
@@ -383,6 +388,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const currentImg = getProductDisplayImage(product);
     setPhotoPreview(currentImg);
     setPhotoFile(null);
+    setFreeDelivery(Boolean(product.freeDelivery));
     setFormErrors({});
     setModalError(null);
     setSubmitError(null);
@@ -511,7 +517,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         fr: nameFr.trim() || '',
         ar: nameAr.trim() || ''
       },
-      category: category.trim() || 'french',
+      category: category.trim().toLowerCase() || 'french',
       description: {
         fr: descFr.trim() || '',
         ar: descAr.trim() || ''
@@ -526,6 +532,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       imageUrl: existing?.imageUrl || '',
       imageData: capturedPreview?.startsWith('data:') ? capturedPreview : (existing?.imageData || ''),
       inStock: typeof anyInStock === 'boolean' ? anyInStock : false,
+      freeDelivery: Boolean(freeDelivery),
       brand: existing?.brand || 'ABDOU FRAGRANCES',
       createdAt: existing?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -576,7 +583,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           fr: optimisticProd.name.fr.trim(),
           ar: optimisticProd.name.ar.trim()
         },
-        category: (optimisticProd.category || 'french').trim(),
+        category: (optimisticProd.category || 'french').trim().toLowerCase(),
         description: {
           fr: optimisticProd.description.fr.trim(),
           ar: optimisticProd.description.ar.trim()
@@ -590,6 +597,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         images: [finalImageUrl || finalImageData || optimisticProd.images[0] || ''],
         imageUrl: finalImageUrl,
         inStock: typeof anyInStock === 'boolean' ? anyInStock : false,
+        freeDelivery: Boolean(optimisticProd.freeDelivery),
         brand: 'ABDOU FRAGRANCES',
         createdAt: optimisticProd.createdAt || serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -756,8 +764,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Filtered products list
   const filteredProducts = allCombinedProducts.filter((p) => {
     if (filterCategory !== 'all') {
-      const pCat = p.category || (p.collection === 'arabian-oud-attars' ? 'arabic' : p.collection === 'niche-creations' ? 'niche' : 'french');
-      if (pCat.toLowerCase() !== filterCategory.toLowerCase()) return false;
+      const pCat = (p.category || '').trim().toLowerCase();
+      if (pCat !== filterCategory.trim().toLowerCase()) return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -1240,6 +1248,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span className="font-semibold text-xs text-[#14110F] block">
                             {formatPrice(lowestP, language)}
                           </span>
+                          {p.freeDelivery === true && (
+                            <span className="text-[9px] text-[#128C7E] font-medium uppercase tracking-wider block">
+                              {language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}
+                            </span>
+                          )}
                           {!inStock && (
                             <span className="text-[9px] text-[#5A1A24] font-medium uppercase tracking-wider block">
                               {language === 'ar' ? 'نفدت الكمية' : 'Épuisé'}
@@ -1784,6 +1797,45 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {formErrors.photo && (
                   <p className="text-[11px] text-[#5A1A24] font-medium">{formErrors.photo}</p>
                 )}
+              </div>
+
+              {/* 7. Livraison gratuite (Oui / Non, défaut Non) */}
+              <div className="bg-[#EAE4DC]/60 p-4 border border-[#D9D1C5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <label className="text-xs tracking-editorial uppercase text-[#14110F] font-semibold block">
+                    {language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}
+                  </label>
+                  <p className="text-[11px] text-[#8C857B] mt-0.5">
+                    {language === 'ar'
+                      ? 'الافتراضي لا — عند اختيار نعم لا تُضاف تكلفة التوصيل لهذا المنتج.'
+                      : 'Par défaut Non — si Oui, aucun frais de livraison ne sera ajouté pour ce produit.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setFreeDelivery(false)}
+                    className={`px-4 py-2 text-xs uppercase tracking-editorial font-medium border cursor-pointer transition-colors ${
+                      !freeDelivery
+                        ? 'bg-[#14110F] text-[#F4EFE7] border-[#14110F]'
+                        : 'bg-[#F4EFE7] text-[#14110F] border-[#D9D1C5] hover:border-[#14110F]'
+                    }`}
+                  >
+                    {language === 'ar' ? 'لا' : 'Non'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFreeDelivery(true)}
+                    className={`px-4 py-2 text-xs uppercase tracking-editorial font-medium border cursor-pointer transition-colors ${
+                      freeDelivery
+                        ? 'bg-[#128C7E] text-white border-[#128C7E]'
+                        : 'bg-[#F4EFE7] text-[#14110F] border-[#D9D1C5] hover:border-[#14110F]'
+                    }`}
+                  >
+                    {language === 'ar' ? 'نعم' : 'Oui'}
+                  </button>
+                </div>
               </div>
 
               {/* Action Buttons: Disabled while saving or uploading */}

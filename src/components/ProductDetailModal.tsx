@@ -127,9 +127,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
                 {title}
               </h2>
 
-              <p className="text-xs text-[#8C857B] mt-2 font-light">
-                {isCurrentInStock ? 'En stock' : 'Épuisé'}
-              </p>
+              <div className="flex flex-wrap items-center gap-3 mt-2">
+                <p className="text-xs text-[#8C857B] font-light">
+                  {isCurrentInStock ? 'En stock' : 'Épuisé'}
+                </p>
+                {product.freeDelivery === true && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#128C7E] bg-[#25D366]/10 border border-[#25D366]/30 px-2.5 py-0.5">
+                    <span>✓</span>
+                    <span>{language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}</span>
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Quantity / Decant Option Selector */}

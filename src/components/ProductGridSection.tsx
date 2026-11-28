@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Product, CategoryItem, Pack } from '../types';
+import { Product, CategoryItem, Pack, DEFAULT_CATEGORIES } from '../types';
 import { ProductCard } from './ProductCard';
 import { CategoryBar } from './CategoryBar';
 import { PacksTopBanners } from './PacksTopBanners';
@@ -84,13 +84,7 @@ export const ProductGridSection: React.FC<ProductGridSectionProps> = ({
   const allCategories: CategoryItem[] = useMemo(() => {
     const base: CategoryItem[] = [
       { id: 'all', name: { fr: 'Tout', ar: 'الكل' } },
-      { id: 'french', name: { fr: 'Française', ar: 'فرنسية' } },
-      { id: 'arabic', name: { fr: 'Arabe', ar: 'عربية' } },
-      { id: 'niche', name: { fr: 'Niche', ar: 'نيش' } },
-      { id: 'men', name: { fr: 'Homme', ar: 'رجالي' } },
-      { id: 'women', name: { fr: 'Femme', ar: 'نسائي' } },
-      { id: 'unisex', name: { fr: 'Unisexe', ar: 'للجنسين' } },
-      { id: 'gifts', name: { fr: 'Cadeaux', ar: 'هدايا' } }
+      ...DEFAULT_CATEGORIES
     ];
 
     if (settings.customCategories && settings.customCategories.length > 0) {
@@ -104,34 +98,12 @@ export const ProductGridSection: React.FC<ProductGridSectionProps> = ({
     return base;
   }, [settings.customCategories]);
 
-  // Filtering function for a product against a category
+  // Strict filtering reading directly from product.category in the static catalog
   const matchesCategory = (p: Product, catId: string): boolean => {
-    if (catId === 'all') return true;
-    if (p.category && p.category.toLowerCase() === catId.toLowerCase()) return true;
-
-    switch (catId) {
-      case 'french':
-        return p.collection === 'french-haute-parfumerie';
-      case 'arabic':
-        return p.collection === 'arabian-oud-attars';
-      case 'niche':
-        return p.collection === 'niche-creations';
-      case 'men':
-        return p.gender === 'Pour Homme' || p.gender === 'Unisex';
-      case 'women':
-        return p.gender === 'Pour Femme' || p.gender === 'Unisex';
-      case 'unisex':
-        return p.gender === 'Unisex';
-      case 'gifts':
-        return (
-          p.category === 'gifts' ||
-          p.featured === true ||
-          p.family === 'Oud' ||
-          p.id.includes('attar')
-        );
-      default:
-        return p.category === catId;
-    }
+    const normalizedTarget = catId.trim().toLowerCase();
+    if (normalizedTarget === 'all') return true;
+    const productCategory = (p.category || '').trim().toLowerCase();
+    return productCategory === normalizedTarget;
   };
 
   // Compute product counts for each category
