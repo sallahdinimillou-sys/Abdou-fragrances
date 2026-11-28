@@ -133,12 +133,17 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
   }, [isOpen]);
 
   // Delivery fee calculation:
-  // 10 DH for Guelmim (all spellings), 35 DH for other cities
+  // 0 DH if all items have freeDelivery === true, otherwise 10 DH for Guelmim, 35 DH for other cities
+  const isAllFreeDelivery = useMemo(
+    () => items.length > 0 && items.every((item) => item.product?.freeDelivery === true),
+    [items]
+  );
   const isGuelmim = useMemo(() => isGuelmimCity(city), [city]);
   const deliveryFee = useMemo(() => {
+    if (isAllFreeDelivery) return 0;
     if (!city.trim()) return DEFAULT_DELIVERY_FEE;
     return isGuelmim ? GUELMIM_DELIVERY_FEE : DEFAULT_DELIVERY_FEE;
-  }, [city, isGuelmim]);
+  }, [city, isGuelmim, isAllFreeDelivery]);
 
   // Subtotal of products
   const subtotal = useMemo(() => {
@@ -190,11 +195,15 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
     const itemsInvoice = items
       .map((item, idx) => {
         const prodName = item.product.name?.fr || (typeof item.product.name === 'string' ? item.product.name : 'Parfum');
-        return `${idx + 1}. *${prodName}*\n   • Taille : ${item.selectedSize.label}\n   • Quantité : ${item.quantity}\n   • Prix : ${item.unitPrice * item.quantity} DH`;
+        const freeDeliveryLine = item.product?.freeDelivery === true ? `\n   • Livraison : Gratuite` : '';
+        return `${idx + 1}. *${prodName}*\n   • Taille : ${item.selectedSize.label}\n   • Quantité : ${item.quantity}\n   • Prix : ${item.unitPrice * item.quantity} DH${freeDeliveryLine}`;
       })
       .join('\n\n');
 
     const cleanCityName = city.replace(/\(.*\)/, '').trim();
+    const deliveryText = isAllFreeDelivery
+      ? 'Gratuite (0 DH)'
+      : `${deliveryFee} DH (${isGuelmim ? 'Tarif local Guelmim' : 'Tarif Maroc'})`;
 
     const invoiceMessage =
       `*COMMANDE & FACTURE — ABDOU FRAGRANCES*\n` +
@@ -210,7 +219,7 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
       `━━━━━━━━━━━━━━━━━━━━\n` +
       `💰 *Détails du règlement :*\n` +
       `• Sous-total : ${subtotal} DH\n` +
-      `• Livraison : ${deliveryFee} DH (${isGuelmim ? 'Tarif local Guelmim' : 'Tarif Maroc'})\n` +
+      `• Livraison : ${deliveryText}\n` +
       `• Total : *${total} DH*\n` +
       `━━━━━━━━━━━━━━━━━━━━\n` +
       `📅 Date : ${formattedDate}\n\n` +
@@ -262,6 +271,9 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
                       <p className="font-medium text-[#14110F] truncate">{prodName}</p>
                       <p className="text-[11px] text-[#8C857B]">
                         Format : {item.selectedSize.label} · Qté : {item.quantity}
+                        {item.product?.freeDelivery === true && (
+                          <span className="ml-1.5 text-[#128C7E] font-medium">· Livraison gratuite</span>
+                        )}
                       </p>
                     </div>
                     <span className="font-semibold text-[#14110F] whitespace-nowrap">
@@ -304,16 +316,22 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
                 <label className="block text-xs font-semibold tracking-editorial uppercase text-[#14110F]">
                   2. Ville <span className="text-[#5A1A24]">*</span>
                 </label>
-                {city.trim() && (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                      isGuelmim
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : 'bg-[#5A1A24]/10 text-[#5A1A24] border border-[#5A1A24]/30'
-                    }`}
-                  >
-                    {isGuelmim ? 'Tarif Guelmim : 10 DH' : 'Tarif Maroc : 35 DH'}
+                {isAllFreeDelivery ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    Livraison gratuite : 0 DH
                   </span>
+                ) : (
+                  city.trim() && (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                        isGuelmim
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-[#5A1A24]/10 text-[#5A1A24] border border-[#5A1A24]/30'
+                      }`}
+                    >
+                      {isGuelmim ? 'Tarif Guelmim : 10 DH' : 'Tarif Maroc : 35 DH'}
+                    </span>
+                  )
                 )}
               </div>
               <input
@@ -393,9 +411,13 @@ export const CustomerOrderModal: React.FC<CustomerOrderModalProps> = ({
             </div>
             <div className="flex items-center justify-between text-[#14110F]">
               <span className="text-[#8C857B]">
-                Livraison {isGuelmim ? '(Guelmim)' : '(Maroc)'} :
+                {isAllFreeDelivery
+                  ? 'Livraison :'
+                  : `Livraison ${isGuelmim ? '(Guelmim)' : '(Maroc)'} :`}
               </span>
-              <span className="font-semibold">{deliveryFee} DH</span>
+              <span className={`font-semibold ${isAllFreeDelivery ? 'text-[#128C7E]' : ''}`}>
+                {isAllFreeDelivery ? 'Gratuite (0 DH)' : `${deliveryFee} DH`}
+              </span>
             </div>
             <div className="pt-2 border-t border-[#D9D1C5] flex items-center justify-between text-sm sm:text-base font-bold text-[#5A1A24]">
               <span>TOTAL :</span>

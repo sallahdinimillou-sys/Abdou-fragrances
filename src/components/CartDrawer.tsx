@@ -95,14 +95,22 @@ export const CartDrawer: React.FC = () => {
 
   // Requirement 5: Delivery fee calculation
   // Delivery fee is charged ONCE PER ORDER, never per product or quantity!
-  // Guelmim = 10 DH, Any other city = 35 DH
+  // Products with freeDelivery === true do not incur a delivery fee.
+  // If other products exist in the cart without freeDelivery, standard fee applies (Guelmim = 10 DH, Other = 35 DH).
+  const isAllFreeDelivery = useMemo(
+    () => cart.length > 0 && cart.every((item) => item.product?.freeDelivery === true),
+    [cart]
+  );
   const isGuelmim = useMemo(() => isGuelmimCity(city), [city]);
   const deliveryFee = useMemo(() => {
+    if (isAllFreeDelivery) {
+      return 0;
+    }
     if (!city.trim()) {
       return DEFAULT_DELIVERY_FEE;
     }
     return getDeliveryFee(city);
-  }, [city]);
+  }, [city, isAllFreeDelivery]);
 
   // TOTAL = sum of (price x quantity) + deliveryFee (once)
   const finalTotal = subtotal + deliveryFee;
@@ -160,11 +168,15 @@ export const CartDrawer: React.FC = () => {
     const itemsInvoice = cart
       .map((item, idx) => {
         const prodName = item.product.name?.fr || (typeof item.product.name === 'string' ? item.product.name : 'Parfum');
-        return `${idx + 1}. *${prodName}*\n   • Taille : ${item.selectedSize.label}\n   • Quantité : ${item.quantity}\n   • Prix : ${item.unitPrice * item.quantity} DH`;
+        const freeDeliveryLine = item.product?.freeDelivery === true ? `\n   • Livraison : Gratuite` : '';
+        return `${idx + 1}. *${prodName}*\n   • Taille : ${item.selectedSize.label}\n   • Quantité : ${item.quantity}\n   • Prix : ${item.unitPrice * item.quantity} DH${freeDeliveryLine}`;
       })
       .join('\n\n');
 
     const cleanCityName = city.replace(/\(.*\)/, '').trim();
+    const deliveryText = isAllFreeDelivery
+      ? 'Gratuite (0 DH)'
+      : `${deliveryFee} DH (${isGuelmim ? 'Tarif local Guelmim' : 'Tarif Maroc'})`;
 
     const invoiceMessage =
       `*COMMANDE & FACTURE — ABDOU FRAGRANCES*\n` +
@@ -180,7 +192,7 @@ export const CartDrawer: React.FC = () => {
       `━━━━━━━━━━━━━━━━━━━━\n` +
       `💰 *Détails du règlement :*\n` +
       `• Sous-total : ${subtotal} DH\n` +
-      `• Livraison : ${deliveryFee} DH (${isGuelmim ? 'Tarif local Guelmim' : 'Tarif Maroc'})\n` +
+      `• Livraison : ${deliveryText}\n` +
       `• Total : *${finalTotal} DH*\n` +
       `━━━━━━━━━━━━━━━━━━━━\n` +
       `📅 Date : ${formattedDate}\n\n` +
@@ -277,6 +289,11 @@ export const CartDrawer: React.FC = () => {
                           <p className="text-xs text-[#5A1A24] font-medium">
                             {item.selectedSize.label} · {formatPrice(item.unitPrice, 'fr')}
                           </p>
+                          {item.product?.freeDelivery === true && (
+                            <span className="inline-block text-[10px] font-medium text-[#128C7E] bg-[#25D366]/10 px-1.5 py-0.5">
+                              Livraison gratuite
+                            </span>
+                          )}
 
                           {/* Quantity Controls */}
                           <div className="flex items-center gap-3 pt-1">
@@ -327,9 +344,15 @@ export const CartDrawer: React.FC = () => {
 
                 <div className="text-[11px] text-[#8C857B] font-light flex items-center justify-between border-t border-[#D9D1C5]/60 pt-2">
                   <span>Frais de livraison :</span>
-                  <span className="font-medium text-[#14110F]">
-                    10 DH (Guelmim) / 35 DH (Maroc)
-                  </span>
+                  {isAllFreeDelivery ? (
+                    <span className="font-semibold text-[#128C7E]">
+                      Gratuite (0 DH)
+                    </span>
+                  ) : (
+                    <span className="font-medium text-[#14110F]">
+                      10 DH (Guelmim) / 35 DH (Maroc)
+                    </span>
+                  )}
                 </div>
 
                 <button
@@ -420,15 +443,22 @@ export const CartDrawer: React.FC = () => {
                 )}
 
                 {/* Instant Delivery fee feedback based on City */}
-                {city.trim() && (
-                  <div className="mt-1.5 text-[11px] text-[#5A1A24] font-medium flex items-center gap-1">
+                {isAllFreeDelivery ? (
+                  <div className="mt-1.5 text-[11px] text-[#128C7E] font-medium flex items-center gap-1">
                     <span>✓</span>
-                    <span>
-                      {isGuelmim
-                        ? 'Livraison locale à Guelmim : 10 DH'
-                        : 'Livraison Maroc : 35 DH'}
-                    </span>
+                    <span>Livraison gratuite : 0 DH</span>
                   </div>
+                ) : (
+                  city.trim() && (
+                    <div className="mt-1.5 text-[11px] text-[#5A1A24] font-medium flex items-center gap-1">
+                      <span>✓</span>
+                      <span>
+                        {isGuelmim
+                          ? 'Livraison locale à Guelmim : 10 DH'
+                          : 'Livraison Maroc : 35 DH'}
+                      </span>
+                    </div>
+                  )
                 )}
               </div>
 
@@ -487,10 +517,12 @@ export const CartDrawer: React.FC = () => {
 
                 <div className="flex justify-between text-xs text-[#8C857B]">
                   <span>
-                    Frais de livraison ({isGuelmim ? 'Guelmim' : 'Maroc'}) :
+                    {isAllFreeDelivery
+                      ? 'Frais de livraison :'
+                      : `Frais de livraison (${isGuelmim ? 'Guelmim' : 'Maroc'}) :`}
                   </span>
-                  <span className="font-semibold text-[#5A1A24]">
-                    {formatPrice(deliveryFee, 'fr')}
+                  <span className={`font-semibold ${isAllFreeDelivery ? 'text-[#128C7E]' : 'text-[#5A1A24]'}`}>
+                    {isAllFreeDelivery ? 'Gratuite (0 DH)' : formatPrice(deliveryFee, 'fr')}
                   </span>
                 </div>
 
