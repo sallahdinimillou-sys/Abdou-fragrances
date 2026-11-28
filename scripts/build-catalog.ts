@@ -241,6 +241,7 @@ async function main() {
       pyramid: data.pyramid || null,
       inStock: typeof data.inStock === 'boolean' ? data.inStock : true,
       featured: typeof data.featured === 'boolean' ? data.featured : false,
+      freeDelivery: Boolean(data.freeDelivery),
       imageUrl: staticImageUrl,
       images: staticImageUrl ? [staticImageUrl] : []
     });
