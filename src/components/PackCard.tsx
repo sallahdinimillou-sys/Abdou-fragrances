@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pack, formatPrice, convertPackToProduct } from '../types';
 import { useCart } from '../context/CartContext';
+import { useLanguage } from '../context/LanguageContext';
 import { CatalogImage } from './CatalogImage';
 
 interface PackCardProps {
@@ -12,6 +13,7 @@ interface PackCardProps {
 
 export const PackCard: React.FC<PackCardProps> = ({ pack, onOpenDetails, index, isEager }) => {
   const { openOrderModal } = useCart();
+  const { language } = useLanguage();
   const isAboveFold = isEager ?? (typeof index === 'number' ? index < 4 : false);
 
   const title = pack.name?.fr || (typeof pack.name === 'string' ? pack.name : 'Pack Parfum');
@@ -67,6 +69,14 @@ export const PackCard: React.FC<PackCardProps> = ({ pack, onOpenDetails, index, 
               Pack
             </span>
           </div>
+          {pack.freeDelivery === true && (
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#128C7E] bg-[#25D366]/10 border border-[#25D366]/30 px-2.5 py-0.5">
+                <span>✓</span>
+                <span>{language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}</span>
+              </span>
+            </div>
+          )}
 
           {/* 4. Full-width Order Button */}
           <button
