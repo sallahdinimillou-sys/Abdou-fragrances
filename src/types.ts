@@ -190,6 +190,7 @@ export interface Pack {
   image: string;
   imageUrl?: string;
   isActive: boolean;
+  freeDelivery?: boolean;
   // Optional legacy fields for backward compatibility with Firestore
   includedPerfumes?: string[];
   includedProductIds?: string[];
@@ -220,7 +221,8 @@ export function convertPackToProduct(pack: Pack): { product: Product; sizeOption
     sizes: [sizeOption],
     images: [pack.image],
     imageUrl: pack.image,
-    inStock: true
+    inStock: true,
+    freeDelivery: Boolean(pack.freeDelivery)
   };
 
   return { product, sizeOption };

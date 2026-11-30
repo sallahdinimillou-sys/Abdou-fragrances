@@ -40,6 +40,7 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
   const [descFr, setDescFr] = useState('');
   const [price, setPrice] = useState<number>(650);
   const [isActive, setIsActive] = useState<boolean>(true);
+  const [freeDelivery, setFreeDelivery] = useState<boolean>(false);
 
   // Image handling
   const [imageUrl, setImageUrl] = useState('');
@@ -61,6 +62,7 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
     setDescFr('');
     setPrice(650);
     setIsActive(true);
+    setFreeDelivery(false);
     setImageUrl('');
     setImageFile(null);
     setImagePreview('');
@@ -77,6 +79,7 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
     setDescFr(pack.description?.fr || '');
     setPrice(pack.price || 0);
     setIsActive(pack.isActive ?? true);
+    setFreeDelivery(Boolean(pack.freeDelivery));
     setImageUrl(pack.image || '');
     setImageFile(null);
     setImagePreview(pack.image || '');
@@ -198,6 +201,7 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
         price: Number(price),
         image: finalImage,
         isActive,
+        freeDelivery: Boolean(freeDelivery),
         createdAt: editingPack?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -320,6 +324,11 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-2 right-2 rtl:right-auto rtl:left-2 flex items-center gap-1.5">
+                    {pack.freeDelivery === true && (
+                      <span className="text-[9px] tracking-wider uppercase px-2 py-0.5 font-bold bg-[#128C7E] text-white">
+                        {language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}
+                      </span>
+                    )}
                     <span
                       className={`text-[9px] tracking-wider uppercase px-2 py-0.5 font-bold ${
                         pack.isActive ? 'bg-[#25D366] text-white' : 'bg-red-600 text-white'
@@ -555,6 +564,45 @@ export const PacksAdminSection: React.FC<PacksAdminSectionProps> = ({
                       className="w-full bg-[#EAE4DC] border border-[#D9D1C5] px-2.5 py-1.5 text-xs text-[#14110F] focus:outline-none"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Free Delivery Toggle (Default: No) */}
+              <div className="p-4 border border-[#D9D1C5] bg-[#EAE4DC]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <label className="text-xs tracking-editorial uppercase text-[#14110F] font-semibold block">
+                    {language === 'ar' ? 'توصيل مجاني' : 'Livraison gratuite'}
+                  </label>
+                  <p className="text-[11px] text-[#8C857B] mt-0.5">
+                    {language === 'ar'
+                      ? 'الافتراضي لا — عند اختيار نعم لا تُضاف تكلفة التوصيل لهذا الباك.'
+                      : 'Par défaut Non — si Oui, aucun frais de livraison ne sera ajouté pour ce pack.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setFreeDelivery(false)}
+                    className={`px-4 py-2 text-xs uppercase tracking-editorial font-medium border cursor-pointer transition-colors ${
+                      !freeDelivery
+                        ? 'bg-[#14110F] text-[#F4EFE7] border-[#14110F]'
+                        : 'bg-[#F4EFE7] text-[#14110F] border-[#D9D1C5] hover:border-[#14110F]'
+                    }`}
+                  >
+                    {language === 'ar' ? 'لا' : 'Non'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFreeDelivery(true)}
+                    className={`px-4 py-2 text-xs uppercase tracking-editorial font-medium border cursor-pointer transition-colors ${
+                      freeDelivery
+                        ? 'bg-[#128C7E] text-white border-[#128C7E]'
+                        : 'bg-[#F4EFE7] text-[#14110F] border-[#D9D1C5] hover:border-[#14110F]'
+                    }`}
+                  >
+                    {language === 'ar' ? 'نعم' : 'Oui'}
+                  </button>
                 </div>
               </div>
 

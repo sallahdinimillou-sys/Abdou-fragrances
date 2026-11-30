@@ -301,6 +301,7 @@ async function main() {
       description: data.description || { fr: '', ar: '' },
       price: typeof data.price === 'number' ? data.price : 0,
       isActive: typeof data.isActive === 'boolean' ? data.isActive : true,
+      freeDelivery: Boolean(data.freeDelivery),
       image: staticImageUrl,
       imageUrl: staticImageUrl,
       includedPerfumes: Array.isArray(data.includedPerfumes) ? data.includedPerfumes : [],
